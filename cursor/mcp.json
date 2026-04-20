@@ -1,0 +1,30 @@
+{
+  "mcpServers": {
+    "Figma": {
+      "url": "http://127.0.0.1:3845/mcp"
+    },
+    "Linear": {
+      "url": "https://mcp.linear.app/sse",
+      "headers": {}
+    },
+    "postgres": {
+      "command": "postgres-mcp",
+      "args": []
+    },
+    "sentry": {
+      "url": "https://mcp.sentry.dev/mcp"
+    },
+    "notion": {
+      "url": "https://mcp.notion.com/mcp"
+    },
+    "granola": {
+      "url": "https://mcp.granola.ai/mcp"
+    },
+    "datadog": {
+      "url": "https://${DD_MCP_DOMAIN:-mcp.datadoghq.eu}/api/unstable/mcp-server/mcp?referrer_ide=cursor&toolsets=${DD_MCP_TOOLSETS:-core,visualizations}"
+    },
+    "incident.io": {
+      "url": "https://mcp.incident.io/mcp"
+    }
+  }
+}

@@ -53,6 +53,39 @@ elif [[ "$OSTYPE" != "darwin"* ]]; then
   echo "-----> Skipping Brewfile installation (not on macOS)"
 fi
 
+# Cursor IDE configuration
+if [ -d "cursor" ]; then
+  echo "-----> Setting up Cursor configuration..."
+  mkdir -p "$HOME/.cursor"
+  for name in cursor/*; do
+    target="$HOME/.cursor/$(basename "$name")"
+    backup "$target"
+    if [ ! -e "$target" ]; then
+      echo "-----> Symlinking your new $target"
+      ln -s "$PWD/$name" "$target"
+    fi
+  done
+  # Symlink MCP helper scripts onto PATH
+  if [ -d "cursor/scripts" ]; then
+    mkdir -p "$HOME/.local/bin"
+    for script in cursor/scripts/*.sh; do
+      name=$(basename "$script" .sh)
+      target="$HOME/.local/bin/$name"
+      if [ ! -e "$target" ]; then
+        echo "-----> Symlinking $target"
+        ln -s "$PWD/$script" "$target"
+      fi
+    done
+  fi
+  # Install extensions from saved list
+  if [ -f "cursor/extensions.txt" ] && command -v cursor >/dev/null; then
+    echo "-----> Installing Cursor extensions..."
+    while IFS= read -r ext; do
+      cursor --install-extension "$ext" 2>/dev/null || true
+    done < cursor/extensions.txt
+  fi
+fi
+
 # create TerminalLogs dir
 mkdir "$HOME/TerminalLogs"
 
