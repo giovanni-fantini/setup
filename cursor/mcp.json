@@ -3,10 +3,6 @@
     "Figma": {
       "url": "http://127.0.0.1:3845/mcp"
     },
-    "Linear": {
-      "url": "https://mcp.linear.app/sse",
-      "headers": {}
-    },
     "postgres": {
       "command": "postgres-mcp",
       "args": []
@@ -22,6 +18,10 @@
     },
     "datadog": {
       "url": "https://${DD_MCP_DOMAIN:-mcp.datadoghq.eu}/api/unstable/mcp-server/mcp?referrer_ide=cursor&toolsets=${DD_MCP_TOOLSETS:-core,visualizations}"
+    },
+    "Google Drive": {
+      "url": "https://drivemcp.googleapis.com/mcp/v1",
+      "headers": {}
     },
     "incident.io": {
       "url": "https://mcp.incident.io/mcp"

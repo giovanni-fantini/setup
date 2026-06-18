@@ -31,10 +31,32 @@ elif [ -s "$NVM_DIR/nvm.sh" ]; then
   [ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"
 fi
 
-# Python setup
+# Auto-switch Node version when entering a directory with .nvmrc
+autoload -U add-zsh-hook
+load-nvmrc() {
+  local nvmrc_path
+  nvmrc_path="$(nvm_find_nvmrc)"
+
+  if [ -n "$nvmrc_path" ]; then
+    local nvmrc_version expected_node active_node
+    nvmrc_version="$(tr -d '[:space:]' < "${nvmrc_path}")"
+    expected_node="${NVM_DIR}/versions/node/v${nvmrc_version}/bin/node"
+    active_node="$(command -v node 2>/dev/null)"
+
+    if [ ! -x "$expected_node" ]; then
+      nvm install
+    elif [ "$active_node" != "$expected_node" ]; then
+      nvm use --silent
+    fi
+  elif [ "$(nvm version)" = "system" ]; then
+    nvm use default --silent
+  fi
+}
+add-zsh-hook chpwd load-nvmrc
+
+# Python setup — pyenv init is handled by the oh-my-zsh pyenv plugin (with --no-rehash)
 export PYENV_ROOT="$HOME/.pyenv"
 command -v pyenv >/dev/null || export PATH="$PYENV_ROOT/bin:$PATH"
-command -v pyenv >/dev/null && eval "$(pyenv init -)"
 command -v poetry >/dev/null && poetry config virtualenvs.in-project true
 
 # Plugins and generic ZSH setup
@@ -84,3 +106,6 @@ prompt_aws(){}
 # e.g. source ~/.deliverooconfig
 export ORGANISATION=easol
 source ~/.easol.sh
+
+# Apply Node version after all other PATH setup (brew shellenv resets PATH on re-source)
+load-nvmrc

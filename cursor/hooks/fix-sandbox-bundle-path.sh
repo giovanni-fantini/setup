@@ -9,6 +9,9 @@
 #
 # The symlink is created once per sandbox session; the [ -L ] guard makes
 # subsequent invocations a fast no-op (no ruby process spawned).
+#
+# Do not require $BUNDLE_PATH/ruby to exist first — Cursor sets BUNDLE_PATH
+# before that directory exists, which was causing the fix to never run.
 
 input=$(cat)
 command=$(echo "$input" | jq -r '.tool_input.command // empty')
@@ -19,12 +22,13 @@ if [ -z "$command" ]; then
 fi
 
 read -r -d '' PREAMBLE << 'SHELL'
-if [ -n "$BUNDLE_PATH" ] && [[ "$BUNDLE_PATH" == */cursor-sandbox-cache/* ]] && [ -d "$BUNDLE_PATH/ruby" ]; then
+if [ -n "$BUNDLE_PATH" ] && [[ "$BUNDLE_PATH" == */cursor-sandbox-cache/* ]]; then
   _gd=$(ruby -e "puts Gem.dir" 2>/dev/null)
   if [ -n "$_gd" ]; then
     _ver=$(basename "$_gd")
     _target="$BUNDLE_PATH/ruby/$_ver"
     if [ ! -L "$_target" ]; then
+      mkdir -p "$(dirname "$_target")"
       rm -rf "$_target" 2>/dev/null
       ln -sfn "$_gd" "$_target" 2>/dev/null
     fi
