@@ -1,7 +1,6 @@
 # Essential Development Tools (not available by default on macOS)
 brew "pygments"  # For syntax highlighting in Oh-My-Zsh plugins
-brew "pyenv"     # Python version manager
-brew "poetry"    # Python dependency management
+brew "pyenv"     # Python version manager (install Poetry via pip under pyenv)
 brew "rbenv"     # Ruby version manager
 brew "nvm"       # Node.js version manager
 brew "gh"        # GitHub CLI to interact with PRs

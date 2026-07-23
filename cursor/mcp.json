@@ -25,6 +25,19 @@
     },
     "incident.io": {
       "url": "https://mcp.incident.io/mcp"
+    },
+    "Playwright": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "@playwright/mcp@latest",
+        "--extension"
+      ]
+    },
+    "fli": {
+      "type": "stdio",
+      "command": "/Users/giovannifantini/.local/bin/fli-mcp",
+      "args": []
     }
   }
 }

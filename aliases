@@ -1,5 +1,5 @@
 # ZSH-related
-unalias rm # No interactive rm by default (brought by plugins/common-aliases)
+unalias rm 2>/dev/null # No interactive rm by default (brought by plugins/common-aliases)
 
 # Get External IP / local IPs
 alias ip="curl ipinfo.io/ip"
@@ -9,7 +9,15 @@ alias speedtest="wget -O /dev/null http://speedtest.wdc01.softlayer.com/download
 # Ruby related
 alias serve='ruby -run -e httpd . -p 8000'  # Or python -m SimpleHTTPServer :)
 alias rspec='bundle exec rspec'
-alias railspull='git pull && bundle && rails db:migrate'
+unalias railspull 2>/dev/null
+railspull() {
+  local branch
+  branch=$(git symbolic-ref --short HEAD) || return 1
+  git fetch origin "$branch" &&
+  git merge --ff-only "origin/$branch" &&
+  bundle &&
+  rails db:migrate
+}
 
 # Python related
 alias pyman='python manage.py $1'

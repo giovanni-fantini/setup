@@ -46,3 +46,5 @@
 [user]
 	email = fantini.giovanni@gmail.com
 	name = Giovanni Fantini
+[pull]
+	ff = only
