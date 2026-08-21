@@ -331,9 +331,9 @@ wt-clean feature-branch
 
 **Core Worktree Management:**
 
-- `wt-new <branch>` - Create a new worktree with dynamic repository detection, smart dependency installation, and environment file setup
+- `wt-new <branch>` - Create a new worktree with dynamic repository detection and smart dependency installation. Repos that ship `bin/setup-worktree` (Easol) run that instead of the generic install/`.env` copy
 - `wt-enter <branch>` - Navigate to an existing worktree
-- `wt-clean <branch>` - Remove worktree and delete branch (after merge)
+- `wt-clean <branch>` - Stop pitchfork daemons in that worktree if it has a `pitchfork.toml`, then remove the worktree and delete the branch
 - `wt-list` - List all active worktrees
 - `wt-info` - Show repository information and project type
 - `wt-rename <old> <new>` - Rename worktree to avoid path length issues (prevents overmind/tmux errors)
@@ -355,7 +355,7 @@ wt-clean feature-branch
      wt-new feature-branch
      ```
 
-     This creates `../project-name-wt-feature-branch` (sibling to main repo) with a new branch off the detected default branch (main/master), automatically detects project type, installs dependencies (Ruby, Node.js, Python with Poetry/pip, etc.), and copies environment files (.env or .env.example) from the main repository.
+     This creates `../project-name-wt-feature-branch` (sibling to main repo) with a new branch off the detected default branch (main/master). Repos with `bin/setup-worktree` run that script (copy `fnox.local.toml`, `bundle`/`pnpm`, verify Rails). Other repos get the generic install (Ruby, Node.js, Python) and a copy of `.env` or `.env.example`.
 
 2. **Point Cursor to the worktree:**
 
@@ -417,7 +417,8 @@ All worktrees share the same stash stack because they share the same `.git` dire
 - **Dynamic Repository Detection**: Automatically detects default branch (main/master) and remote URL
 - **Multi-Language Support**: Detects and installs dependencies for Ruby, Node.js, and Python projects
 - **Python Support**: Prioritizes Poetry (`pyproject.toml`) over pip (`requirements.txt`)
-- **Environment Setup**: Automatically copies `.env` file from main repository, or `.env.example` as fallback
+- **Environment Setup**: Easol worktrees run `bin/setup-worktree` (copies `fnox.local.toml`). Other repos copy `.env` or `.env.example`
+- **Pitchfork teardown**: `wt-clean` runs `pitchfork stop -l` inside the worktree before removing it, so leftover daemons do not keep holding ports
 - **Project Type Detection**: Use `wt-info` to see repository information and detected project type
 - **Cursor Integration**: Direct worktree opening with `cursor-open-worktree`
 
@@ -441,7 +442,8 @@ All worktrees share the same stash stack because they share the same `.git` dire
 - **Can't delete branch**: Remove the worktree first with `wt-clean`
 - **Pre-commit hooks**: Ensure Node/Poetry/etc. installs happen inside the worktree
 - **Unknown project type**: Use `wt-info` to check what was detected, or manually install dependencies
-- **Missing environment variables**: Check if `.env` or `.env.example` exists in main repository, or manually copy environment files
+- **Missing environment variables**: For Easol, confirm `fnox.local.toml` exists in the main checkout. Elsewhere, check `.env` / `.env.example`
+- **Port already in use after removing a worktree**: `wt-clean` now stops pitchfork first. If a leftover remains, `pitchfork list` then `pitchfork stop <id>`
 
 **Worktree Issues & Resolution:**
 

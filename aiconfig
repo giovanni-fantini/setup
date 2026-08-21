@@ -83,48 +83,54 @@ wt-new() {
   
   if [ $? -eq 0 ]; then
     echo "Worktree created at $worktree_path"
-    echo "Installing dependencies..."
-    
-    # Check if this is a Ruby project and install dependencies
-    if [ -f "$worktree_path/Gemfile" ] && command -v bundle >/dev/null; then
-      echo "Detected Ruby project - syncing Bundler config from main and running bundle install..."
-      # If the main repo has a .bundle/config, copy it so the worktree mirrors main's bundler settings
-      if [ -d "$repo_root/.bundle" ]; then
-        mkdir -p "$worktree_path/.bundle"
-        cp -R "$repo_root/.bundle/" "$worktree_path/.bundle/"
-      fi
-      (cd "$worktree_path" && bundle install)
-    fi
-    
-    # Check if this is a Node.js project and install dependencies
-    if [ -f "$worktree_path/package.json" ] && command -v yarn >/dev/null; then
-      echo "Detected Node.js project - running yarn install..."
-      (cd "$worktree_path" && yarn install)
-    elif [ -f "$worktree_path/package.json" ] && command -v npm >/dev/null; then
-      echo "Detected Node.js project - running npm install..."
-      (cd "$worktree_path" && npm install)
-    fi
-    
-    # Check for Python projects
-    if [ -f "$worktree_path/pyproject.toml" ] && command -v poetry >/dev/null; then
-      echo "Detected Poetry project - running poetry install..."
-      (cd "$worktree_path" && poetry install)
-    elif [ -f "$worktree_path/requirements.txt" ] && command -v pip >/dev/null; then
-      echo "Detected Python project - running pip install..."
-      (cd "$worktree_path" && pip install -r requirements.txt)
-    fi
-    
-    # Copy .env file from main repo to worktree if it exists
-    if [ -f "$repo_root/.env" ]; then
-      echo "Copying .env file from main repository..."
-      cp "$repo_root/.env" "$worktree_path/.env"
-    elif [ -f "$repo_root/.env.example" ]; then
-      echo "Copying .env.example file from main repository..."
-      cp "$repo_root/.env.example" "$worktree_path/.env"
+
+    if [ -x "$worktree_path/bin/setup-worktree" ]; then
+      echo "Easol worktree — running bin/setup-worktree..."
+      (cd "$repo_root" && bin/setup-worktree "$worktree_path")
     else
-      echo "No .env or .env.example file found in main repository - skipping environment setup"
+      echo "Installing dependencies..."
+
+      # Check if this is a Ruby project and install dependencies
+      if [ -f "$worktree_path/Gemfile" ] && command -v bundle >/dev/null; then
+        echo "Detected Ruby project - syncing Bundler config from main and running bundle install..."
+        # If the main repo has a .bundle/config, copy it so the worktree mirrors main's bundler settings
+        if [ -d "$repo_root/.bundle" ]; then
+          mkdir -p "$worktree_path/.bundle"
+          cp -R "$repo_root/.bundle/" "$worktree_path/.bundle/"
+        fi
+        (cd "$worktree_path" && bundle install)
+      fi
+
+      # Check if this is a Node.js project and install dependencies
+      if [ -f "$worktree_path/package.json" ] && command -v yarn >/dev/null; then
+        echo "Detected Node.js project - running yarn install..."
+        (cd "$worktree_path" && yarn install)
+      elif [ -f "$worktree_path/package.json" ] && command -v npm >/dev/null; then
+        echo "Detected Node.js project - running npm install..."
+        (cd "$worktree_path" && npm install)
+      fi
+
+      # Check for Python projects
+      if [ -f "$worktree_path/pyproject.toml" ] && command -v poetry >/dev/null; then
+        echo "Detected Poetry project - running poetry install..."
+        (cd "$worktree_path" && poetry install)
+      elif [ -f "$worktree_path/requirements.txt" ] && command -v pip >/dev/null; then
+        echo "Detected Python project - running pip install..."
+        (cd "$worktree_path" && pip install -r requirements.txt)
+      fi
+
+      # Copy .env file from main repo to worktree if it exists
+      if [ -f "$repo_root/.env" ]; then
+        echo "Copying .env file from main repository..."
+        cp "$repo_root/.env" "$worktree_path/.env"
+      elif [ -f "$repo_root/.env.example" ]; then
+        echo "Copying .env.example file from main repository..."
+        cp "$repo_root/.env.example" "$worktree_path/.env"
+      else
+        echo "No .env or .env.example file found in main repository - skipping environment setup"
+      fi
     fi
-    
+
     echo "Worktree ready! Use 'wt-enter $task' to navigate to it."
     echo "Repository: $remote_url"
     echo "Default branch: $default_branch"
@@ -132,6 +138,26 @@ wt-new() {
     echo "Failed to create worktree"
     return 1
   fi
+}
+
+# Stop pitchfork daemons that belong to a worktree. Must run with cwd in that
+# worktree: `pitchfork stop -l` only stops the local pitchfork.toml, not other
+# checkouts. Leaving them running holds shared ports (e.g. Rails on 9000).
+wt-stop-pitchfork() {
+  local dir="$1"
+  [ -n "$dir" ] && [ -f "$dir/pitchfork.toml" ] || return 0
+  echo "Stopping pitchfork daemons in $dir..."
+  (
+    cd "$dir" || exit 1
+    if command -v pitchfork >/dev/null; then
+      pitchfork stop -l
+    elif command -v mise >/dev/null; then
+      mise exec -- pitchfork stop -l
+    else
+      echo "Warning: pitchfork not found; leftover daemons may still hold ports" >&2
+      exit 1
+    fi
+  ) || echo "Warning: pitchfork stop failed; run 'pitchfork list' and stop leftovers" >&2
 }
 
 # Remove worktree + branch (after merge)
@@ -186,7 +212,9 @@ wt-clean() {
   
   echo "Cleaning up worktree: $task"
   echo "Found worktree at: $found_worktree"
-  
+
+  wt-stop-pitchfork "$found_worktree"
+
   # Check if this worktree is properly registered with git (match EXACT branch)
   local git_worktree_path=""
   git_worktree_path=$(git worktree list --porcelain | awk -v b="$task" '
@@ -412,7 +440,7 @@ ai-setup() {
   echo "Available worktree commands:"
   echo "  wt-new <branch>     - Create new worktree with automatic dependency installation"
   echo "  wt-enter <branch>   - Navigate to worktree"
-  echo "  wt-clean <branch>   - Clean up worktree and branch"
+  echo "  wt-clean <branch>   - Stop pitchfork daemons (if any), then remove worktree and branch"
   echo "  wt-list            - List all worktrees"
   echo "  wt-info            - Show repository information"
   echo "  wt-rename <old> <new> - Rename worktree to avoid path length issues"
@@ -424,7 +452,9 @@ ai-setup() {
   echo "Features:"
   echo "  • Automatic branch name truncation (30 chars max) to prevent overmind/tmux path issues"
   echo "  • Smart dependency detection and installation (Ruby, Node.js, Python)"
-  echo "  • Environment file copying (.env, .env.example)"
+  echo "  • Easol checkouts run bin/setup-worktree (fnox.local.toml + pnpm/bundle)"
+  echo "  • Other repos: environment file copying (.env, .env.example)"
+  echo "  • wt-clean stops pitchfork daemons in that worktree before removing it"
   echo "  • Robust worktree management with automatic path length handling"
   echo ""
   echo "Note: For corrupted worktree issues, use 'wt-diagnose' to identify problems,"
