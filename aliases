@@ -10,13 +10,23 @@ alias speedtest="wget -O /dev/null http://speedtest.wdc01.softlayer.com/download
 alias serve='ruby -run -e httpd . -p 8000'  # Or python -m SimpleHTTPServer :)
 alias rspec='bundle exec rspec'
 unalias railspull 2>/dev/null
+# fnox supplies APP_HOST and bundler credentials. Other Rails apps keep the
+# plain commands when fnox is not installed for this directory.
 railspull() {
-  local branch
+  local branch root run
   branch=$(git symbolic-ref --short HEAD) || return 1
+  root=$(git rev-parse --show-toplevel) || return 1
+  # The fnox binary can stay on PATH after leaving a repo. Only wrap commands
+  # when this repo has fnox config, so other Rails apps keep bundle and rails.
+  if command -v fnox >/dev/null 2>&1 && [[ -f "$root/fnox.toml" || -f "$root/fnox.local.toml" ]]; then
+    run=(fnox exec --)
+  else
+    run=()
+  fi
   git fetch origin "$branch" &&
   git merge --ff-only "origin/$branch" &&
-  bundle &&
-  rails db:migrate
+  "${run[@]}" bundle &&
+  "${run[@]}" rails db:migrate
 }
 
 # Python related
