@@ -1,0 +1,21 @@
+{
+  "mcpServers": {
+    "Figma": { "url": "http://127.0.0.1:3845/mcp" },
+    "slack": {
+      "url": "https://mcp.slack.com/mcp",
+      "clients": {
+        "claude": { "oauth": { "clientId": "1601185624273.8899143856786", "callbackPort": 3118 } },
+        "cursor": { "auth": { "CLIENT_ID": "3660753192626.8903469228982" } }
+      }
+    },
+    "postgres": { "command": "postgres-mcp", "args": [] },
+    "sentry": { "url": "https://mcp.sentry.dev/mcp" },
+    "notion": { "url": "https://mcp.notion.com/mcp" },
+    "granola": { "url": "https://mcp.granola.ai/mcp" },
+    "datadog": { "url": "https://${DD_MCP_DOMAIN:-mcp.datadoghq.eu}/v1/mcp" },
+    "google-drive": { "url": "https://drivemcp.googleapis.com/mcp/v1" },
+    "incident-io": { "url": "https://mcp.incident.io/mcp" },
+    "Playwright": { "command": "npx", "args": ["@playwright/mcp@latest", "--extension"] },
+    "fli": { "command": "${HOME}/.local/bin/fli-mcp", "args": [] }
+  }
+}

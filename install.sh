@@ -12,7 +12,7 @@ backup() {
 for name in *; do
   if [ ! -d "$name" ]; then
     target="$HOME/.$name"
-    if [[ ! "$name" =~ '\.sh$' ]] && [ "$name" != 'README.md' ] && [ "$name" != 'install.sh' ]; then
+    if [[ ! "$name" =~ '\.sh$' ]] && [ "$name" != 'README.md' ] && [ "$name" != 'install.sh' ] && [ "$name" != 'mcp.json' ]; then
       backup $target
 
       if [ ! -e "$target" ]; then
@@ -65,18 +65,6 @@ if [ -d "cursor" ]; then
       ln -s "$PWD/$name" "$target"
     fi
   done
-  # Symlink MCP helper scripts onto PATH
-  if [ -d "cursor/scripts" ]; then
-    mkdir -p "$HOME/.local/bin"
-    for script in cursor/scripts/*.sh; do
-      name=$(basename "$script" .sh)
-      target="$HOME/.local/bin/$name"
-      if [ ! -e "$target" ]; then
-        echo "-----> Symlinking $target"
-        ln -s "$PWD/$script" "$target"
-      fi
-    done
-  fi
   # Install extensions from saved list
   if [ -f "cursor/extensions.txt" ] && command -v cursor >/dev/null; then
     echo "-----> Installing Cursor extensions..."
@@ -85,6 +73,12 @@ if [ -d "cursor" ]; then
     done < cursor/extensions.txt
   fi
 fi
+
+# MCP servers: helper scripts onto PATH, then sync mcp.json into each client
+mkdir -p "$HOME/.local/bin"
+ln -sfn "$PWD/scripts/postgres-mcp.sh" "$HOME/.local/bin/postgres-mcp"
+ln -sfn "$PWD/scripts/sync-mcp.py" "$HOME/.local/bin/sync-mcp"
+python3 scripts/sync-mcp.py
 
 # create TerminalLogs dir
 mkdir "$HOME/TerminalLogs"
